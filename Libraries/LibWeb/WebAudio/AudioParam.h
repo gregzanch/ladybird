@@ -9,6 +9,7 @@
 #include <LibJS/Forward.h>
 #include <LibWeb/Bindings/AudioParamPrototype.h>
 #include <LibWeb/Bindings/PlatformObject.h>
+#include "./AudioParamTimeline.h"
 
 namespace Web::WebAudio {
 
@@ -18,9 +19,9 @@ class AudioParam final : public Bindings::PlatformObject {
     GC_DECLARE_ALLOCATOR(AudioParam);
 
 public:
-    enum class FixedAutomationRate {
-        No,
-        Yes,
+    enum class FixedAutomationRate : bool {
+        No,  // a-rate => per sample
+        Yes, // k-rate => per quantum
     };
     static GC::Ref<AudioParam> create(JS::Realm&, GC::Ref<BaseAudioContext>, float default_value, float min_value, float max_value, Bindings::AutomationRate, FixedAutomationRate = FixedAutomationRate::No);
 
@@ -30,6 +31,13 @@ public:
 
     float value() const;
     void set_value(float);
+
+    // Final value for k-rate parameters, otherwise use calculate_sample_accurate_values() for a-rate.
+    // Must be called in the audio thread.
+    float final_value();
+    
+    // Will give you the parameter values for the frame
+    void calculate_sample_accurate_values(Span<float> values);
 
     Bindings::AutomationRate automation_rate() const;
     WebIDL::ExceptionOr<void> set_automation_rate(Bindings::AutomationRate);
@@ -56,12 +64,17 @@ private:
 
     float m_default_value {};
 
-    float m_min_value {};
-    float m_max_value {};
+    float m_min_value { -3.4028235e38 };
+    float m_max_value { 3.4028235e38 };
 
     Bindings::AutomationRate m_automation_rate {};
 
     FixedAutomationRate m_fixed_automation_rate { FixedAutomationRate::No };
+
+    AudioParamTimeline m_timeline;
+
+    void calculate_final_values(Span<float> values, bool sample_accurate);
+    void calculate_timeline_values(Span<float>);
 
     virtual void initialize(JS::Realm&) override;
     virtual void visit_edges(Cell::Visitor&) override;

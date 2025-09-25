@@ -87,7 +87,15 @@ WebIDL::ExceptionOr<GC::Ref<AudioParam>> AudioParam::set_value_at_time(float val
 {
     (void)value;
     (void)start_time;
-    dbgln("FIXME: Implement AudioParam::set_value_at_time");
+
+    if(start_time < 0) {
+        return WebIDL::SimpleException { WebIDL::SimpleExceptionType::RangeError, "Start time must be positive"sv };
+    }
+
+    // If the context's current time is past what the start time is, clamp it to that value
+    start_time = std::max(start_time, m_context->current_time());
+    auto result = m_timeline.set_value_at_time(value, start_time);
+
     return GC::Ref { *this };
 }
 
@@ -144,6 +152,34 @@ WebIDL::ExceptionOr<GC::Ref<AudioParam>> AudioParam::cancel_and_hold_at_time(dou
     dbgln("FIXME: Implement AudioParam::cancel_and_hold_at_time");
     return GC::Ref { *this };
 }
+
+static inline Span<float> single_element_span(float value) {
+    Span<float> single_span {&value, 1};
+    return single_span;
+};
+
+float AudioParam::final_value() {
+    float value = 0;
+    calculate_final_values(single_element_span(value), false);
+    return value;
+}
+
+void AudioParam::calculate_final_values(Span<float> values, bool sample_accurate) {
+    if(sample_accurate) {
+        // a-rate values
+        calculate_timeline_values(values);
+    } else {
+        // k-rate values
+        auto timeline_value = m_timeline.value_for_context_time(*context(), )
+    }   
+}
+
+void AudioParam::calculate_timeline_values(Span<float> values) {
+
+}
+
+
+
 
 void AudioParam::initialize(JS::Realm& realm)
 {
