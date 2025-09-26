@@ -153,14 +153,9 @@ WebIDL::ExceptionOr<GC::Ref<AudioParam>> AudioParam::cancel_and_hold_at_time(dou
     return GC::Ref { *this };
 }
 
-static inline Span<float> single_element_span(float value) {
-    Span<float> single_span {&value, 1};
-    return single_span;
-};
-
 float AudioParam::final_value() {
-    float value = 0;
-    calculate_final_values(single_element_span(value), false);
+    float value;
+    calculate_final_values(Span<float> {&value, 1}, false);
     return value;
 }
 
@@ -170,12 +165,13 @@ void AudioParam::calculate_final_values(Span<float> values, bool sample_accurate
         calculate_timeline_values(values);
     } else {
         // k-rate values
-        auto timeline_value = m_timeline.value_for_context_time(*context(), )
+        auto timeline_value = m_timeline.value_for_context_time(*context(), value(), min_value(), max_value());
+        (void)timeline_value;
     }   
 }
 
 void AudioParam::calculate_timeline_values(Span<float> values) {
-
+    (void)values;
 }
 
 

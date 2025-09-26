@@ -9,7 +9,7 @@
 #include <LibJS/Forward.h>
 #include <LibWeb/Bindings/AudioParamPrototype.h>
 #include <LibWeb/Bindings/PlatformObject.h>
-#include "./AudioParamTimeline.h"
+#include <LibWeb/WebAudio/AudioParamTimeline.h>
 
 namespace Web::WebAudio {
 

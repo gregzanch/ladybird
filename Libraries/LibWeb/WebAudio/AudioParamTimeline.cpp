@@ -6,8 +6,9 @@
 
 
 #include <AK/Format.h>
-#include "./AudioParamTimeline.h"
-#include "LibWeb/WebAudio/BaseAudioContext.h"
+#include <LibWeb/WebAudio/AudioParamTimeline.h>
+#include <LibWeb/WebAudio/BaseAudioContext.h>
+#include <LibWeb/WebAudio/AudioUtilities.h>
 
 namespace Web::WebAudio {
 
@@ -73,7 +74,63 @@ Optional<float> AudioParamTimeline::value_for_context_time(BaseAudioContext& con
 
     float value;
     double const sample_rate = context.sample_rate();
-    size_t const start_frame = context.
+    size_t const start_frame = context.current_sample_frame();
+    size_t const end_frame = start_frame + 1;
+    double control_rate = sample_rate / AudioUtilities::render_quantum_size;
+    value = values_for_frame_range(start_frame, end_frame, default_value, min_value, max_value, Span<float> {&value, 1}, sample_rate, control_rate);
+    return value;
+
+}
+
+float AudioParamTimeline::values_for_frame_range(size_t start_frame, size_t end_frame, float default_value, float min_value, float max_value, Span<float> values, double sample_rate, double control_rate) {
+    // FIXME add mutex lock thing, return default if !try_lock
+
+    (void)min_value;
+    (void)max_value;
+    (void)control_rate;
+
+    if(!values.data()) {
+        return default_value;
+    }
+
+    double sampling_period = 1. / sample_rate;
+
+    // Return `default_value` if range is outside any events
+    if(!m_event_list.size() || static_cast<double>(end_frame) * sampling_period <= m_event_list[0].time()) {
+        values.fill(default_value);
+        return default_value;
+    }
+
+    // Keep track of the current frame and index for values buffer
+    size_t current_frame = start_frame; 
+    unsigned write_index = 0;
+
+    (void)current_frame;
+    (void)write_index;
+
+    // Fill with `default_value` until the first event time
+    auto first_event_time = m_event_list[0].time();
+    if(first_event_time > static_cast<double>(start_frame) * sampling_period) {
+        size_t fill_to_end_frame = end_frame;
+        size_t first_event_frame = ceil(first_event_time * sample_rate);
+        if(end_frame > first_event_frame) {
+            fill_to_end_frame = first_event_frame;
+        }
+        ASSERT(fill_to_end_frame >= start_frame);
+        size_t fill_to_frame = fill_to_end_frame - start_frame;
+        fill_to_frame = min(fill_to_frame, values.size());
+        current_frame += fill_to_frame;
+    }
+
+    float value = default_value;
+    size_t number_of_skiped_events = 0;
+    (void)number_of_skiped_events;
+
+
+    // TODO clamp values between min and mix
+
+    return value;
+
 }
 
 }

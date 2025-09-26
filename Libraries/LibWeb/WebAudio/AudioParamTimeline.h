@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "LibWeb/WebIDL/ExceptionOr.h"
+#include <LibWeb/WebIDL/ExceptionOr.h>
 #include <LibJS/Forward.h>
 
 namespace Web::WebAudio {
@@ -26,6 +26,14 @@ public:
     // WebIDL::ExceptionOr<void> cancel_and_hold_at_time(double cancel_time);
 
     Optional<float> value_for_context_time(BaseAudioContext& context, float default_value, float min_value, float max_value);
+
+    // Given the time range, calculates parameter values into the `values` buffer
+    // and returns the last parameter value calculated for "values" or the `default_value` if none were calculated.
+    // `control_rate` is the rate (number per second) at which parameter values will be calculated.
+    // It should equal `sample_rate` for sample-accurate parameter changes, and otherwise will usually match
+    // the render quantum size such that the parameter value changes once per render quantum.
+    float values_for_frame_range(size_t start_frame, size_t end_frame, float default_value, float min_value, float max_value, Span<float> values, double sample_rate, double control_rate);
+
 
 private:
 

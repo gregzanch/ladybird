@@ -12,6 +12,7 @@
 #include <LibWeb/DOM/EventTarget.h>
 #include <LibWeb/WebAudio/AnalyserNode.h>
 #include <LibWeb/WebAudio/AudioListener.h>
+#include <LibWeb/WebAudio/AudioDestinationNode.h>
 #include <LibWeb/WebAudio/BiquadFilterNode.h>
 #include <LibWeb/WebAudio/ChannelMergerNode.h>
 #include <LibWeb/WebAudio/ChannelSplitterNode.h>
@@ -23,8 +24,6 @@
 #include <LibWeb/WebIDL/Types.h>
 
 namespace Web::WebAudio {
-
-class AudioDestinationNode;
 
 // https://webaudio.github.io/web-audio-api/#BaseAudioContext
 class BaseAudioContext : public DOM::EventTarget {
@@ -47,8 +46,11 @@ public:
     static WebIDL::UnsignedLong render_quantum_size() { return s_render_quantum_size; }
 
     GC::Ref<AudioDestinationNode> destination() const { return *m_destination; }
-    float sample_rate() const { return m_sample_rate; }
-    double current_time() const { return m_current_time; }
+
+    size_t current_sample_frame() const { return destination()->current_sample_frame(); }
+    double current_time() const { return destination()->current_time(); }
+    float sample_rate() const { return destination()->sample_rate(); }
+
     GC::Ref<AudioListener> listener() const { return m_listener; }
     Bindings::AudioContextState state() const { return m_control_thread_state; }
 
