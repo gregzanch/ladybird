@@ -39,6 +39,8 @@ WebIDL::ExceptionOr<void> AudioParamTimeline::insert_event(AudioParamEvent&& eve
         insert_index++;
     }
 
+    dbgln("abc");
+
     m_event_list.insert(insert_index, event);
     return { };
 }
